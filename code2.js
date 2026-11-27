@@ -40,11 +40,9 @@ gdjs.level_323Code.GDenemyObjects1= [];
 gdjs.level_323Code.GDenemybulletObjects1= [];
 
 
-gdjs.level_323Code.userFunc0x296f488 = function GDJSInlineCode(runtimeScene) {
+gdjs.level_323Code.userFunc0x28ec0a0 = function GDJSInlineCode(runtimeScene) {
 "use strict";
-// ===== LAYAR PENUH: area desain 1280x720 selalu di tengah, sisa layar diisi =====
-// Pengaturan project: resolusi 1280x720, resize mode "Extend width or height to fill screen",
-// dan "Update resolution during the game" DICENTANG.
+
 (function () {
   const sc = runtimeScene, g = sc.getGame();
   const isLevel = /^level\s*\d/i.test(sc.getName());
@@ -66,17 +64,11 @@ gdjs.level_323Code.userFunc0x296f488 = function GDJSInlineCode(runtimeScene) {
   }));
 })();
 
-// =====================================================================
-// ZERO TO ONE - LEVEL 3  (soal: biner -> desimal)
-// Paste ke event "JavaScript code" di scene "level 3" saja.
-// Setelah gate: pindah ke scene sucess. Sisa nyawa terbawa dari level sebelumnya.
-// =====================================================================
 const scene = runtimeScene;
 const game = scene.getGame();
 const im = game.getInputManager();
 const O = (n) => scene.getObjects(n) || [];
-// ---------- AUDIO: musik & sfx dibuat langsung dari kode (tanpa file audio) ----------
-// Tekan tombol M untuk mute / unmute. Mesin audio dipakai bersama semua scene.
+
 if (!game.__ztoAudio) {
   game.__ztoAudio = (() => {
     const MUSIC_VOL = 0.5, SFX_VOL = 0.9;
@@ -101,7 +93,7 @@ if (!game.__ztoAudio) {
       } catch (e) { console.error("[ZTO] audio gagal:", e); return false; }
     };
 
-    // ----- suara dasar -----
+
     const tone = (t, f, dur, type, vol, dest, o) => {
       o = o || {};
       const c = A.ctx, osc = c.createOscillator(), g = c.createGain();
@@ -261,6 +253,116 @@ if (!game.__ztoAudio) {
   })();
 }
 const ZA = game.__ztoAudio;
+
+
+if (!game.__ztoTouch) {
+  game.__ztoTouch = (() => {
+    const T = { keys: {}, taps: {}, stickUp: false, ready: false, enabled: false, wantShow: false, panelHidden: false };
+    let root = null, knob = null;
+    const coarse = () => { try { return window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0; } catch (e) { return false; } };
+    T.consume = (c) => { if (T.taps[c]) { T.taps[c] = false; return true; } return false; };
+    T.release = () => {
+      [37, 38, 39, 65, 81, 87].forEach((c) => { T.keys[c] = false; T.taps[c] = false; });
+      T.stickUp = false;
+      if (knob) knob.style.transform = "";
+      if (root) root.querySelectorAll(".zt-btn.on").forEach((b) => b.classList.remove("on"));
+    };
+    const build = () => {
+      if (T.ready || typeof document === "undefined" || !document.body) return;
+      T.ready = true;
+      const st = document.createElement("style");
+      st.textContent =
+        "#zto-touch{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:99999;display:none;" +
+        "font-family:monospace;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;--s:min(17vmin,88px)}" +
+        "#zto-touch .zt-ctl{pointer-events:auto;touch-action:none}" +
+        "#zto-touch.zt-hide .zt-ctl{display:none}" +
+        "#zto-touch .zt-stick{position:absolute;left:4vmin;bottom:4vmin;width:min(30vmin,150px);height:min(30vmin,150px);border-radius:50%;" +
+        "background:rgba(0,170,255,.18);border:3px solid rgba(0,200,255,.55)}" +
+        "#zto-touch .zt-knob{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23% 0 0 -23%;border-radius:50%;" +
+        "background:rgba(0,220,255,.55);border:2px solid rgba(255,255,255,.7)}" +
+        "#zto-touch .zt-btn{position:absolute;width:var(--s);height:var(--s);border-radius:50%;display:flex;align-items:center;justify-content:center;" +
+        "text-align:center;font-weight:bold;font-size:calc(var(--s)*.17);line-height:1.1;color:#fff;background:rgba(0,40,90,.55);border:3px solid rgba(0,200,255,.7)}" +
+        "#zto-touch .zt-btn.on{background:rgba(255,160,0,.75);border-color:#ffd27a}" +
+        "#zto-touch .zt-jump{right:3vmin;bottom:3vmin}" +
+        "#zto-touch .zt-atk{right:calc(5vmin + var(--s));bottom:6vmin}" +
+        "#zto-touch .zt-q{right:3vmin;bottom:calc(5vmin + var(--s))}" +
+        "#zto-touch .zt-w{right:calc(5vmin + var(--s));bottom:calc(8vmin + var(--s))}" +
+        "#zto-touch .zt-rotate{display:none;position:absolute;left:0;right:0;top:40%;text-align:center;color:#fff;background:rgba(0,0,0,.7);padding:14px;font-size:18px}" +
+        "@media (orientation:portrait){#zto-touch .zt-rotate{display:block}}";
+      document.head.appendChild(st);
+      root = document.createElement("div");
+      root.id = "zto-touch";
+      root.innerHTML =
+        '<div class="zt-rotate">Putar HP ke mode landscape untuk bermain</div>' +
+        '<div class="zt-ctl zt-stick"><div class="zt-knob"></div></div>' +
+        '<div class="zt-ctl zt-btn zt-jump" data-k="38">LOMPAT</div>' +
+        '<div class="zt-ctl zt-btn zt-atk" data-k="65">SERANG</div>' +
+        '<div class="zt-ctl zt-btn zt-q" data-k="81">TERMINAL</div>' +
+        '<div class="zt-ctl zt-btn zt-w" data-k="87">TUKAR KOIN</div>';
+      document.body.appendChild(root);
+      root.addEventListener("contextmenu", (e) => e.preventDefault());
+      // tombol biasa (tahan = key aktif; sekali ketuk tetap terhitung 1 kali tekan)
+      root.querySelectorAll(".zt-btn").forEach((el) => {
+        const code = +el.getAttribute("data-k");
+        el.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          try { el.setPointerCapture(e.pointerId); } catch (err) {}
+          T.keys[code] = true; T.taps[code] = true; el.classList.add("on");
+        });
+        const up = () => { T.keys[code] = false; el.classList.remove("on"); };
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => el.addEventListener(ev, up));
+      });
+      // joystick
+      const base = root.querySelector(".zt-stick");
+      knob = root.querySelector(".zt-knob");
+      let pid = null, bx = 0, by = 0, R = 1;
+      const setFrom = (e) => {
+        let dx = (e.clientX - bx) / R, dy = (e.clientY - by) / R;
+        const m = Math.hypot(dx, dy);
+        if (m > 1) { dx /= m; dy /= m; }
+        knob.style.transform = "translate(" + dx * R * 0.55 + "px," + dy * R * 0.55 + "px)";
+        T.keys[37] = dx < -0.3; T.keys[39] = dx > 0.3; T.stickUp = dy < -0.65;
+      };
+      base.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        const r = base.getBoundingClientRect();
+        bx = r.left + r.width / 2; by = r.top + r.height / 2; R = r.width / 2;
+        pid = e.pointerId;
+        try { base.setPointerCapture(pid); } catch (err) {}
+        setFrom(e);
+      });
+      base.addEventListener("pointermove", (e) => { if (e.pointerId === pid) setFrom(e); });
+      const end = (e) => {
+        if (e.pointerId !== pid) return;
+        pid = null; knob.style.transform = "";
+        T.keys[37] = false; T.keys[39] = false; T.stickUp = false;
+      };
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => base.addEventListener(ev, end));
+      if (T.panelHidden) root.classList.add("zt-hide");
+    };
+    T.apply = () => {
+      if (T.enabled && T.wantShow) build();
+      if (root) root.style.display = T.enabled && T.wantShow ? "block" : "none";
+    };
+    T.show = (v) => {
+      T.wantShow = !!v;
+      if (v && coarse()) T.enabled = true;
+      if (!v) T.release();
+      T.apply();
+    };
+    T.panel = (hide) => {
+      hide = !!hide;
+      if (T.panelHidden === hide) return;
+      T.panelHidden = hide;
+      if (hide) T.release();
+      if (root) root.classList.toggle("zt-hide", hide);
+    };
+    // layar sentuh terdeteksi saat pertama kali disentuh (untuk perangkat yang tidak terdeteksi di awal)
+    window.addEventListener("touchstart", () => { if (!T.enabled) { T.enabled = true; T.apply(); } }, { passive: true, capture: true });
+    return T;
+  })();
+}
+const ZT = game.__ztoTouch;
 
 const lives = () => ({
   getAsNumber: () => (typeof game.__ztoLives === "number" ? game.__ztoLives : 0),
@@ -889,6 +991,7 @@ if (!scene.__zto) {
     enterHit: false, prev: {}, spawnX: player.getX(), spawnY: player.getY(),
   };
   safe("init", () => {
+    ZT.show(true);
     ZA.music("bgm3");
     if (!game.__ztoLivesReady) { lives().setNumber(MAX_LIVES); game.__ztoLivesReady = true; game.__ztoCoins = 0; game.__ztoRunStart = scene.getName(); game.__ztoBoost = 0; game.__ztoShield = false; }
     show(allUI(), false);
@@ -917,6 +1020,7 @@ if (S.leaving) return;
 
 const leave = () => {
   S.leaving = true;
+  ZT.show(false);
   safe("lepas listener", () => { if (S.onKey) window.removeEventListener("keydown", S.onKey); });
 };
 
@@ -946,11 +1050,13 @@ if (S.dead) {
 }
 
 // ---------- INPUT ----------
+const isDown = (c) => im.isKeyPressed(c) || ZT.keys[c] === true;   // keyboard atau tombol sentuh
 const justPressed = (code) => {
-  const down = im.isKeyPressed(code);
+  const down = isDown(code);
   const was = S.prev[code] === true;
   S.prev[code] = down;
-  return down && !was;
+  const tapped = ZT.consume(code);   // ketukan singkat di layar sentuh tetap terhitung
+    return (down && !was) || tapped;
 };
 const keyA = justPressed(65);   // A = attack
 const keyQ = justPressed(81);   // Q = interact dengan terminal
@@ -1008,6 +1114,7 @@ safe("kamera", () => {
 // ---------- KOIN (berputar + diambil) ----------
 safe("koin", () => coinStep(!S.story));
 safe("booster", () => boosterStep(!S.story));
+safe("sentuh ui", () => ZT.panel(S.puzzleActive || !!S.story));   // sembunyikan tombol saat panel / story terbuka
 
 // ---------- STORY: tunggu pemain menekan "Mulai!" ----------
 if (S.story) {
@@ -1029,10 +1136,19 @@ if (S.story) {
 // ---------- MUSUH ----------
 safe("musuh", () => { if (!S.puzzleActive) enemyStep(); });
 
+// ---------- GERAK DARI KONTROL SENTUH (joystick + tombol lompat) ----------
+safe("gerak sentuh", () => {
+  if (S.puzzleActive) { ZT.consume(38); return; }
+  if (ZT.keys[37] && typeof beh.simulateLeftKey === "function") beh.simulateLeftKey();
+  if (ZT.keys[39] && typeof beh.simulateRightKey === "function") beh.simulateRightKey();
+  const jump = ZT.keys[38] || ZT.stickUp || ZT.consume(38);
+  if (jump && typeof beh.simulateJumpKey === "function") beh.simulateJumpKey();
+});
+
 // ---------- ARAH HADAP + ANIMASI ----------
 safe("animasi", () => {
   if (S.puzzleActive) { player.setAnimationName("idle"); return; }
-  const left = im.isKeyPressed(37), right = im.isKeyPressed(39);
+  const left = isDown(37), right = isDown(39);
   if (right) player.flipX(false);
   if (left) player.flipX(true);
   if (now < (S.hurtAnimUntil || 0)) { player.setAnimationName("hurt"); return; }   // kena peluru: tampilkan hurt dulu, habis itu idle / walk lagi
@@ -1222,7 +1338,7 @@ gdjs.level_323Code.eventsList0 = function(runtimeScene) {
 {
 
 
-gdjs.level_323Code.userFunc0x296f488(runtimeScene);
+gdjs.level_323Code.userFunc0x28ec0a0(runtimeScene);
 
 }
 

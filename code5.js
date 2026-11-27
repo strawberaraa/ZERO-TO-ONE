@@ -43,7 +43,7 @@ gdjs.openingCode.GDenemyObjects1= [];
 gdjs.openingCode.GDenemybulletObjects1= [];
 
 
-gdjs.openingCode.userFunc0x25e7468 = function GDJSInlineCode(runtimeScene) {
+gdjs.openingCode.userFunc0x28ec0a0 = function GDJSInlineCode(runtimeScene) {
 "use strict";
 // ===== LAYAR PENUH: area desain 1280x720 selalu di tengah, sisa layar diisi =====
 // Pengaturan project: resolusi 1280x720, resize mode "Extend width or height to fill screen",
@@ -344,7 +344,7 @@ gdjs.openingCode.eventsList0 = function(runtimeScene) {
 {
 
 
-gdjs.openingCode.userFunc0x25e7468(runtimeScene);
+gdjs.openingCode.userFunc0x28ec0a0(runtimeScene);
 
 }
 
